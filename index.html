@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Генератор сказок 🌙</title>
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#07102b">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Сказки">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: linear-gradient(160deg,#06102e 0%,#0a1840 60%,#07102b 100%);
+    min-height: 100vh;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding: 24px 12px;
+  }
+  .page { max-width: 680px; margin: 0 auto; position: relative; }
+  #starsvg { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+  .content { position: relative; z-index: 1; }
+  h1 { color: #e8dcff; font-size: 24px; font-weight: 600; text-align: center; margin-bottom: 6px; letter-spacing: 0.3px; }
+  .subtitle { color: #6d7faa; font-size: 14px; text-align: center; margin-bottom: 28px; }
+  .card {
+    background: rgba(255,255,255,0.045);
+    border: 0.5px solid rgba(255,255,255,0.11);
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 18px;
+  }
+  .sec-label { color: #8fa0c8; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.1px; margin-bottom: 12px; }
+  .step-num {
+    display: inline-block;
+    background: rgba(255,220,60,0.15); color: #ffe566;
+    font-size: 11px; font-weight: 600; border-radius: 20px; padding: 2px 9px; margin-bottom: 10px;
+    border: 0.5px solid rgba(255,220,60,0.3);
+  }
+  .fields-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .fg { display: flex; flex-direction: column; gap: 6px; }
+  .fg label { color: #7d90bb; font-size: 13px; }
+  .fg input {
+    background: rgba(255,255,255,0.07);
+    border: 0.5px solid rgba(255,255,255,0.18);
+    border-radius: 8px; color: #dde6ff; font-size: 15px; padding: 10px 12px;
+    outline: none; font-family: inherit; width: 100%;
+  }
+  .fg input:focus { border-color: rgba(255,220,60,0.5); }
+  .fg input::placeholder { color: #3d4e70; }
+  .heroes-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .hero-btn {
+    background: rgba(255,255,255,0.04);
+    border: 0.5px solid rgba(255,255,255,0.11);
+    border-radius: 10px; padding: 12px 8px; cursor: pointer; text-align: center;
+    color: #b8c8e8; font-size: 13px; font-family: inherit;
+    transition: all .15s;
+  }
+  .hero-btn:hover { background: rgba(255,220,60,0.08); border-color: rgba(255,220,60,0.3); }
+  .hero-btn.sel { background: rgba(255,220,60,0.13); border-color: rgba(255,220,60,0.55); color: #ffe566; }
+  .hero-emoji { font-size: 28px; display: block; margin-bottom: 6px; }
+  .refresh-row { display: flex; justify-content: flex-end; margin-top: 10px; }
+  .refresh-btn {
+    background: none; border: 0.5px solid rgba(255,255,255,0.16);
+    border-radius: 8px; color: #6d7faa; font-size: 12px; padding: 6px 12px;
+    cursor: pointer; font-family: inherit;
+  }
+  .refresh-btn:hover { color: #b8c8e8; border-color: rgba(255,255,255,0.3); }
+  .moral-list { display: flex; flex-direction: column; gap: 8px; }
+  .moral-btn {
+    background: rgba(255,255,255,0.04);
+    border: 0.5px solid rgba(255,255,255,0.11);
+    border-radius: 10px; padding: 11px 14px; cursor: pointer; text-align: left;
+    color: #aabbd8; font-size: 14px; font-family: inherit;
+    display: flex; align-items: center; gap: 10px; width: 100%;
+  }
+  .moral-btn:hover { background: rgba(100,200,160,0.07); border-color: rgba(100,200,160,0.25); }
+  .moral-btn.sel { background: rgba(100,200,160,0.16); border-color: rgba(100,200,160,0.6); color: #c0f0dc; }
+  .moral-btn.sel.bedtime { background: rgba(255,220,60,0.13); border-color: rgba(255,220,60,0.55); color: #ffe566; }
+  .moral-ico { font-size: 18px; flex-shrink: 0; }
+  .moral-title { font-weight: 600; font-size: 14px; color: #c8d8f0; }
+  .moral-btn.sel .moral-title { color: #c0f0dc; }
+  .moral-btn.sel.bedtime .moral-title { color: #ffe566; }
+  .moral-desc { font-size: 12px; color: #5d6e90; margin-top: 2px; }
+  .gen-btn {
+    width: 100%;
+    background: rgba(74,53,168,0.25);
+    border: none; border-radius: 12px; color: #fff; font-size: 16px; font-weight: 500;
+    padding: 16px; cursor: not-allowed; font-family: inherit; margin-top: 4px;
+    transition: all .2s;
+  }
+  .gen-btn.ready {
+    background: linear-gradient(135deg,#5a40c0,#3a2890);
+    cursor: pointer;
+    box-shadow: 0 4px 20px rgba(90,64,192,0.4);
+  }
+  .gen-btn.ready:active { transform: scale(0.98); }
+  .story-card {
+    background: rgba(255,255,255,0.05);
+    border: 0.5px solid rgba(255,220,60,0.2);
+    border-radius: 14px; padding: 24px; margin-top: 20px;
+  }
+  .story-title { color: #ffe999; font-size: 17px; font-weight: 600; margin-bottom: 16px; text-align: center; }
+  .story-para { color: #c8d8f0; font-size: 15px; line-height: 1.9; margin-bottom: 14px; }
+  .story-moral {
+    margin-top: 18px; padding: 13px 16px;
+    background: rgba(255,220,60,0.08);
+    border: 0.5px solid rgba(255,220,60,0.25);
+    border-radius: 10px; color: #ffe88a; font-size: 14px; text-align: center;
+  }
+  .story-moral.bedtime {
+    background: rgba(140,110,255,0.1);
+    border: 0.5px solid rgba(140,110,255,0.3);
+    color: #d0c0ff;
+  }
+  .hint { color: #5d6e90; font-size: 12px; text-align: center; margin-top: 18px; }
+</style>
+</head>
+<body>
+
+<svg id="starsvg" xmlns="http://www.w3.org/2000/svg"></svg>
+
+<div class="page">
+  <div class="content">
+    <h1>🌙 Генератор сказок</h1>
+    <p class="subtitle">Создай волшебную историю для своего ребёнка</p>
+
+    <div class="card">
+      <div class="step-num">Шаг 1</div>
+      <div class="sec-label">О ребёнке</div>
+      <div class="fields-row">
+        <div class="fg">
+          <label for="cname">Имя ребёнка</label>
+          <input type="text" id="cname" placeholder="Например, Маша" maxlength="30">
+        </div>
+        <div class="fg">
+          <label for="cage">Возраст</label>
+          <input type="number" id="cage" placeholder="5" min="1" max="15">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="step-num">Шаг 2</div>
+      <div class="sec-label">Герой сказки</div>
+      <div class="heroes-grid" id="heroGrid"></div>
+      <div class="refresh-row">
+        <button class="refresh-btn" onclick="refreshHeroes()">🔀 Другие варианты</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="step-num">Шаг 3</div>
+      <div class="sec-label">Тема сказки — выбери одну</div>
+      <div class="moral-list" id="moralList"></div>
+    </div>
+
+    <button class="gen-btn" id="genBtn" onclick="generate()">✨ Создать сказку</button>
+
+    <div id="output"></div>
+
+    <p class="hint">Все сказки придуманы заранее — без подключения к интернету</p>
+  </div>
+</div>
+
+<script>
+const ALL_HEROES = [
+  {e:"🦕",n:"Динозаврик Рокки"},{e:"🚗",n:"Машинка Зиг"},{e:"🐻",n:"Медвежонок Пуш"},
+  {e:"🦊",n:"Лисёнок Руж"},{e:"🚀",n:"Ракета Стар"},{e:"🐉",n:"Дракончик Фью"},
+  {e:"🦄",n:"Единорог Лили"},{e:"🤖",n:"Робот Бип"},{e:"🐬",n:"Дельфинчик Волна"},
+  {e:"🏎️",n:"Гоночный болид Флэш"},{e:"🦋",n:"Бабочка Лея"},{e:"🐧",n:"Пингвин Фред"},
+  {e:"🦁",n:"Львёнок Симба"},{e:"🐸",n:"Лягушонок Прыг"},{e:"🚂",n:"Паровозик Гром"},
+  {e:"🦉",n:"Совёнок Мудрик"},{e:"🐙",n:"Осьминог Октя"},{e:"🐺",n:"Волчонок Серый"},
+  {e:"🐨",n:"Коалёнок Куки"},{e:"🦖",n:"Тираннозавр Рекс"},
+];
+
+const MORALS = [
+  {key:"bedtime", e:"🌙", t:"Сказка на ночь", d:"Тихая история чтобы спокойно уснуть", bedtime:true},
+  {key:"believe", e:"⭐", t:"Верь в себя", d:"Ты справишься, если постараешься"},
+  {key:"help",    e:"🤝", t:"Помогай другим", d:"Вместе мы сильнее"},
+  {key:"kind",    e:"💛", t:"Будь добрым", d:"Доброта творит чудеса"},
+  {key:"dark",    e:"🌑", t:"Не бойся темноты", d:"В темноте тоже можно быть смелым"},
+  {key:"doctor",  e:"🩺", t:"Доктор не страшный", d:"Врачи помогают нам быть здоровыми"},
+  {key:"food",    e:"🍽️", t:"Пробуй новую еду", d:"Вкусное бывает неожиданным"},
+  {key:"nature",  e:"🌿", t:"Береги природу", d:"Земля — наш общий дом"},
+  {key:"cry",     e:"😢", t:"Не стыдно плакать", d:"Чувства — это нормально"},
+  {key:"new",     e:"🆕", t:"Не бойся нового", d:"Неизвестное может стать любимым"},
+  {key:"sorry",   e:"🙏", t:"Умей просить прощения", d:"Признать ошибку — это сила"},
+  {key:"friend",  e:"👥", t:"Дружба дороже всего", d:"Настоящий друг всегда рядом"},
+  {key:"persist", e:"💪", t:"Не сдавайся", d:"Упорство помогает добиться мечты"},
+];
+
+// Story templates: {title, body[3 paragraphs]} as functions of (heroName, heroEmoji, childName)
+// Placeholders: {{NAME}} = child name, {{HERO}} = hero name without emoji
+const TEMPLATES = {
+  believe: {
+    title: (h)=>`${h} и волшебная вера в себя`,
+    paras: (h,name)=>[
+      `Жил-был ${h}, который очень хотел научиться чему-то новому, но боялся, что не справится. Каждый раз, когда нужно было попробовать, лапки (или колёсики) начинали дрожать от волнения.`,
+      `Однажды на пути ${h} встретил {{NAME}}, который шёл по той же тропинке. «Знаешь секрет? — сказал {{NAME}}. — Сначала кажется страшно, а потом получается, если просто попробовать ещё раз». ${h} задумался и решил рискнуть.`,
+      `И вот чудо — получилось! ${h} понял, что верить в себя оказалось самым важным шагом ко всему остальному. С тех пор он улыбался каждому новому дню, зная, что внутри него живёт настоящая смелость. {{NAME}} и ${h} стали лучшими друзьями навсегда.`
+    ]
+  },
+  help: {
+    title: (h)=>`${h} учится помогать`,
+    paras: (h,name)=>[
+      `В одном волшебном уголке жил ${h}, который очень любил играть, но не всегда замечал, когда рядом кому-то нужна помощь. Однажды друг ${h} застрял и не мог выбраться сам.`,
+      `Мимо проходил {{NAME}} и сразу подбежал на помощь. Увидев это, ${h} тоже решил помочь — вместе они быстро справились с трудностью. «Когда помогаешь вместе, всё становится легче», — подумал ${h}.`,
+      `С того дня ${h} и {{NAME}} стали настоящими помощниками для всех вокруг. Они поняли, что доброе дело, сделанное вместе, приносит радость и тому, кому помогли, и тому, кто помог. И жили они дружно и весело.`
+    ]
+  },
+  kind: {
+    title: (h)=>`${h} и доброе сердце`,
+    paras: (h,name)=>[
+      `${h} жил в маленьком уютном домике и каждый день встречал разных зверей и друзей. Но иногда забывал говорить добрые слова и делиться улыбкой.`,
+      `Однажды {{NAME}} подарил ${h} свою любимую игрушку просто так, без всякой причины. ${h} был удивлён: «Зачем ты это сделал?» — «Просто хотел сделать тебе приятно», — ответил {{NAME}}, улыбаясь.`,
+      `С этого дня ${h} тоже начал делать маленькие добрые дела — делиться, помогать, говорить тёплые слова. И заметил, что мир вокруг становится светлее и радостнее. Доброта оказалась настоящим волшебством, которое умеет каждый.`
+    ]
+  },
+  dark: {
+    title: (h)=>`${h} больше не боится темноты`,
+    paras: (h,name)=>[
+      `Когда наступала ночь, ${h} прятался под одеяло и боялся темноты в своей комнате. Тени казались страшными, а тишина — пугающей.`,
+      `Однажды {{NAME}} пришёл в гости и зажёг маленький фонарик. «Смотри, — сказал {{NAME}}, — в темноте живут не страшилки, а звёзды, луна и спокойный сон. Темнота просто отдыхает, как и мы». ${h} осторожно выглянул из-под одеяла.`,
+      `И правда — в темноте оказалось тихо и уютно, совсем не страшно. ${h} понял, что ночь — это просто время отдыха, а рядом всегда есть друзья, которые помогут не бояться. С тех пор сон ${h} стал крепким и спокойным.`
+    ]
+  },
+  doctor: {
+    title: (h)=>`${h} больше не боится доктора`,
+    paras: (h,name)=>[
+      `${h} услышал, что нужно идти к доктору, и сразу почувствовал волнение. Казалось, что это будет страшно и неприятно.`,
+      `На пути в кабинет ${h} встретил {{NAME}}, который только что вышел оттуда с улыбкой. «Доктор совсем не страшный, — сказал {{NAME}}, — он просто хочет помочь нам быть здоровыми и сильными». ${h} немного успокоился и решил быть смелым.`,
+      `Доктор оказался добрым и ласковым, как и говорил {{NAME}}. После осмотра ${h} получил наклейку за смелость и понял, что доктора — это настоящие друзья здоровья. Теперь ${h} совсем не боится идти на осмотр.`
+    ]
+  },
+  food: {
+    title: (h)=>`${h} пробует что-то новое`,
+    paras: (h,name)=>[
+      `На обед ${h} увидел незнакомое блюдо на тарелке и сразу отвернулся: «Не хочу, это странное!» — подумал ${h}, разглядывая непривычные цвета и формы еды.`,
+      `За соседним столом сидел {{NAME}} и с удовольствием уже пробовал то же самое. «Попробуй хотя бы кусочек, — предложил {{NAME}}, — может, тебе понравится больше, чем кажется». ${h} решился на маленький кусочек.`,
+      `И — какая неожиданность! — оказалось очень вкусно. ${h} улыбнулся и попросил ещё. С тех пор ${h} всегда пробует новую еду хотя бы один раз, ведь самое вкусное иногда прячется за непривычным видом.`
+    ]
+  },
+  nature: {
+    title: (h)=>`${h} бережёт природу`,
+    paras: (h,name)=>[
+      `Гуляя по лесу, ${h} заметил мусор под деревьями и грустно вздохнул — лес выглядел не таким красивым, как раньше.`,
+      `Рядом проходил {{NAME}} с большим мешком и собирал мусор, чтобы вернуть лесу чистоту. «Земля — наш общий дом, — сказал {{NAME}}, — давай вместе сделаем её чище». ${h} тут же начал помогать.`,
+      `Вскоре лес снова стал зелёным и сияющим. Деревья словно зашептали слова благодарности. ${h} понял: беречь природу — значит заботиться о доме для всех живых существ, и теперь делает это каждый день вместе с {{NAME}}.`
+    ]
+  },
+  cry: {
+    title: (h)=>`${h} учится не стесняться слёз`,
+    paras: (h,name)=>[
+      `Однажды у ${h} что-то не получилось, и на глаза навернулись слёзы. Но ${h} быстро спрятал их, думая, что плакать стыдно и нельзя.`,
+      `Рядом оказался {{NAME}}, который заметил грусть ${h}. «Плакать — это нормально, — мягко сказал {{NAME}}, — слёзы помогают нам отпустить грусть, а потом становится легче». ${h} наконец-то позволил себе поплакать.`,
+      `И правда — после слёз на душе стало спокойнее и светлее. ${h} понял, что чувства не нужно прятать, ведь рядом всегда есть тот, кто поддержит и обнимет. С тех пор ${h} не боится показывать свои эмоции.`
+    ]
+  },
+  new: {
+    title: (h)=>`${h} открывает что-то новое`,
+    paras: (h,name)=>[
+      `${h} увидел новую дорожку в лесу, по которой никогда раньше не ходил, и сразу почувствовал тревогу: «А что если там опасно?»`,
+      `{{NAME}} стоял рядом и с интересом смотрел вперёд. «Новое — это не страшно, это интересно, — сказал {{NAME}}, — пойдём вместе и узнаем, что там». ${h} робко сделал первый шаг рядом с другом.`,
+      `За поворотом оказалась удивительная цветочная поляна, о которой ${h} даже не мечтал. С тех пор ${h} больше не боится нового — ведь самые яркие приключения часто прячутся там, где раньше было страшно заглянуть.`
+    ]
+  },
+  sorry: {
+    title: (h)=>`${h} учится просить прощения`,
+    paras: (h,name)=>[
+      `Играя, ${h} нечаянно толкнул {{NAME}} и сломал его башню из кубиков. {{NAME}} расстроился, а ${h} застыл на месте, не зная, что сказать.`,
+      `Немного подумав, ${h} подошёл и тихо сказал: «Прости меня, я не хотел, давай я помогу построить новую башню». {{NAME}} улыбнулся и кивнул, и они вместе начали строить заново.`,
+      `Башня получилась даже выше прежней! ${h} понял, что признать ошибку и попросить прощения — это не стыдно, а смело. Настоящая дружба становится крепче, если уметь сказать простое «прости».`
+    ]
+  },
+  friend: {
+    title: (h)=>`${h} и настоящая дружба`,
+    paras: (h,name)=>[
+      `${h} долго искал друзей, но всё время оставался один — казалось, никто не хочет играть вместе.`,
+      `Тогда к ${h} подошёл {{NAME}} и просто предложил: «Давай играть вместе?» Они начали придумывать игры, делиться секретами и поддерживать друг друга в трудную минуту.`,
+      `Так ${h} понял, что настоящая дружба — это когда рядом есть тот, кто выслушает, поддержит и просто будет рядом. {{NAME}} и ${h} стали неразлучными друзьями, и теперь ни одно приключение не страшно, когда друг рядом.`
+    ]
+  },
+  persist: {
+    title: (h)=>`${h} не сдаётся`,
+    paras: (h,name)=>[
+      `${h} очень хотел научиться новому трюку, но раз за разом у него не получалось. После нескольких неудачных попыток ${h} уже хотел всё бросить.`,
+      `{{NAME}} подбадривал ${h}: «Ты почти справился, попробуй ещё разок!» И ${h} решил не сдаваться, ведь рядом был верный друг, который верил в успех.`,
+      `И вот на десятый раз получилось! ${h} запрыгал от радости. Он понял, что упорство и поддержка друзей помогают добиться даже самой сложной мечты. С тех пор ${h} никогда не сдаётся раньше времени.`
+    ]
+  },
+  bedtime: {
+    title: (h)=>`Тихий вечер ${h}`,
+    paras: (h,name)=>[
+      `Когда солнце медленно опускалось за горизонт, ${h} неспеша возвращался домой. Вечерний ветерок тихонько шептал колыбельную, а первые звёзды робко загорались на тёмном небе.`,
+      `Рядом шёл {{NAME}}, и они вместе смотрели, как луна поднимается выше, мягко освещая дорожку домой. Всё вокруг засыпало — птицы умолкли, цветы склонили головки, и даже ветер стал совсем тихим.`,
+      `${h} лёг в свою уютную кроватку, закрыл глаза и почувствовал, как тепло и спокойствие обнимают его со всех сторон. Звёзды за окном тихо мерцали, охраняя сон. {{NAME}} тоже зевнул и тихонько уснул, зная, что впереди — новый чудесный день.`
+    ]
+  }
+};
+
+function applyName(text, name) {
+  return text.replaceAll("{{NAME}}", name);
+}
+
+let curHeroes = [];
+let selHero = null;
+let selMoral = null;
+
+function shuffle(a) { return [...a].sort(() => Math.random() - 0.5); }
+
+function drawStars() {
+  const svg = document.getElementById('starsvg');
+  const w = window.innerWidth;
+  const h = Math.max(document.body.scrollHeight, window.innerHeight);
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  svg.setAttribute('width', w);
+  svg.setAttribute('height', h);
+  let s = '';
+  for (let i = 0; i < 160; i++) {
+    const x = (Math.random()*w).toFixed(1);
+    const y = (Math.random()*h).toFixed(1);
+    const isBig = Math.random() < 0.1;
+    const op = (Math.random()*0.6+0.3).toFixed(2);
+    if (isBig) {
+      const r = 3 + Math.random()*2;
+      s += `<g transform="translate(${x},${y})"><polygon points="0,${-r} ${r*0.25},${-r*0.3} ${r},${-r*0.3} ${r*0.4},${r*0.15} ${r*0.6},${r*0.85} 0,${r*0.35} ${-r*0.6},${r*0.85} ${-r*0.4},${r*0.15} ${-r},${-r*0.3} ${-r*0.25},${-r*0.3}" fill="#ffe566" opacity="${op}"/></g>`;
+    } else {
+      const r = (Math.random()*1.3+0.4).toFixed(1);
+      s += `<circle cx="${x}" cy="${y}" r="${r}" fill="#ffe566" opacity="${op}"/>`;
+    }
+  }
+  const mx = (40 + Math.random()*(w-120)).toFixed(0);
+  const my = (25 + Math.random()*55).toFixed(0);
+  s += `<circle cx="${mx}" cy="${my}" r="32" fill="rgba(255,250,180,0.07)"/>`;
+  s += `<circle cx="${mx}" cy="${my}" r="23" fill="rgba(255,250,180,0.1)"/>`;
+  s += `<circle cx="${mx}" cy="${my}" r="15" fill="rgba(255,248,160,0.16)"/>`;
+  s += `<circle cx="${Number(mx)-9}" cy="${Number(my)-4}" r="12" fill="#07102b"/>`;
+  svg.innerHTML = s;
+}
+
+function refreshHeroes() {
+  selHero = null;
+  curHeroes = shuffle(ALL_HEROES).slice(0, 9);
+  renderHeroes();
+  checkBtn();
+}
+
+function renderHeroes() {
+  document.getElementById('heroGrid').innerHTML = curHeroes.map((h,i) =>
+    `<button class="hero-btn${selHero===i?' sel':''}" onclick="pickHero(${i})">
+      <span class="hero-emoji">${h.e}</span>${h.n}
+    </button>`
+  ).join('');
+}
+
+function pickHero(i) { selHero = i; renderHeroes(); checkBtn(); }
+
+function renderMorals() {
+  document.getElementById('moralList').innerHTML = MORALS.map((m,i) =>
+    `<button class="moral-btn${selMoral===i?' sel':''}${m.bedtime?' bedtime':''}" onclick="pickMoral(${i})">
+      <span class="moral-ico">${m.e}</span>
+      <div>
+        <div class="moral-title">${m.t}</div>
+        <div class="moral-desc">${m.d}</div>
+      </div>
+    </button>`
+  ).join('');
+}
+
+function pickMoral(i) { selMoral = i; renderMorals(); checkBtn(); }
+
+function checkBtn() {
+  const name = document.getElementById('cname').value.trim();
+  const age = document.getElementById('cage').value.trim();
+  const ready = !!(name && age && selHero !== null && selMoral !== null);
+  const btn = document.getElementById('genBtn');
+  btn.classList.toggle('ready', ready);
+}
+
+document.getElementById('cname').addEventListener('input', checkBtn);
+document.getElementById('cage').addEventListener('input', checkBtn);
+
+function generate() {
+  const name = document.getElementById('cname').value.trim();
+  const age = document.getElementById('cage').value.trim();
+  if (!name || !age || selHero === null || selMoral === null) return;
+
+  const hero = curHeroes[selHero];
+  const moral = MORALS[selMoral];
+  const tpl = TEMPLATES[moral.key];
+
+  const title = tpl.title(hero.n);
+  const paras = tpl.paras(hero.n, name).map(p => applyName(p, name));
+
+  let html = `<div class="story-card">
+    <div class="story-title">${hero.e} ${title}</div>`;
+  paras.forEach(p => { html += `<p class="story-para">${p}</p>`; });
+
+  if (moral.bedtime) {
+    html += `<div class="story-moral bedtime">🌙 Спокойной ночи, сладких снов ✨</div>`;
+  } else {
+    html += `<div class="story-moral">${moral.e} <strong>${moral.t}</strong> — ${moral.d}</div>`;
+  }
+  html += `</div>`;
+
+  document.getElementById('output').innerHTML = html;
+  setTimeout(drawStars, 50);
+}
+
+drawStars();
+refreshHeroes();
+renderMorals();
+window.addEventListener('resize', drawStars);
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('service-worker.js').catch(()=>{});
+  });
+}
+</script>
+
+</body>
+</html>
